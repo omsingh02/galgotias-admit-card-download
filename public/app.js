@@ -346,11 +346,15 @@ async function loadStats() {
     const r = await fetch('/api/stats');
     if (!r.ok) return;
     const { users = 0, downloads = 0 } = await r.json();
-    const parts = [];
-    if (users > 0) parts.push(`${users.toLocaleString()} ${users === 1 ? 'student' : 'students'} served`);
-    if (downloads > 0) parts.push(`${downloads.toLocaleString()} admit ${downloads === 1 ? 'card' : 'cards'} downloaded`);
-    if (!parts.length) return;
-    $('site-stats').textContent = parts.join(' · ');
+    const items = [];
+    if (users > 0) items.push([users.toLocaleString(), `${users === 1 ? 'student' : 'students'} served`]);
+    if (downloads > 0) items.push([downloads.toLocaleString(), `admit ${downloads === 1 ? 'card' : 'cards'} downloaded`]);
+    if (!items.length) return;
+    $('site-stats').replaceChildren(...items.map(([num, label]) => {
+      const span = el('span', '', 'stat-item');
+      span.append(el('strong', num), label);
+      return span;
+    }));
     $('site-stats').hidden = false;
   } catch {}
 }

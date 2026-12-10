@@ -175,5 +175,8 @@ progress:indeterminate { --progress-bar-animation: progress-indeterminate var(--
 }
 
 .foot p { margin: 0 0 6px; }
-.foot .stats { color: var(--color-ink); font-weight: 500; font-variant-numeric: tabular-nums; }
+.foot .stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin: 0 0 12px; font-variant-numeric: tabular-nums; }
+.foot .stat-item { display: inline-flex; align-items: baseline; gap: 5px; color: var(--color-muted); }
+.foot .stat-item strong { color: var(--color-ink); font-weight: 700; font-size: 0.9375rem; }
+.foot .stat-item + .stat-item { padding-left: 14px; border-left: 1px solid var(--color-rule); }
 .foot a { color: var(--color-muted); text-underline-offset: 3px; }
