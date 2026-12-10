@@ -71,3 +71,35 @@ test('demo portal drives the whole flow through the relay', async () => {
   const bytes = await P.pdf(s, { session: o.session, classId: o.classId, exam: o.exam });
   assert.equal(Buffer.from(bytes).subarray(0, 8).toString(), '%PDF-1.4');
 });
+
+test('stats and badges aggregate anonymously without PII', async () => {
+  const { recordStudent, recordDownload, getStats } = await import('../lib/stats.ts');
+  const { GET } = await import('../api/stats.ts');
+  const seenHll = new Set();
+  const kv = new Map();
+  const fakePipe = () => {
+    const ops = [];
+    return {
+      pfadd: (k, v) => ops.push(() => { seenHll.add(`${k}:${v}`); return 1; }),
+      incr: k => ops.push(() => { const n = (kv.get(k) || 0) + 1; kv.set(k, n); return n; }),
+      pfcount: k => ops.push(() => [...seenHll].filter(x => x.startsWith(`${k}:`)).length),
+      get: k => ops.push(() => kv.get(k) ?? null),
+      exec: async () => ops.map(fn => fn()),
+    };
+  };
+  const fakeRedis = {
+    pipeline: fakePipe,
+    incr: async k => { const n = (kv.get(k) || 0) + 1; kv.set(k, n); return n; },
+  };
+  await recordStudent('25SCSE1010285', true, fakeRedis);
+  await recordStudent('25SCSE1010285', false, fakeRedis);
+  await recordStudent('25SCSE1010999', true, fakeRedis);
+  await recordDownload(fakeRedis);
+  for (const v of seenHll) assert.ok(!v.includes('25SCSE'), 'raw admno must never be stored');
+  const snap = await getStats(fakeRedis);
+  assert.deepEqual(snap, { users: 2, logins: 2, downloads: 1 });
+  const r = await GET(new Request('https://a.test/api/stats?badge=users'));
+  const badge = await r.json();
+  assert.equal(badge.schemaVersion, 1);
+  assert.equal(badge.label, 'students');
+});

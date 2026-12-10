@@ -199,6 +199,7 @@ async function download(note = '') {
   $('done-title').textContent = 'Admit card downloaded';
   $('done-note').textContent = [lastPdf.name, note].filter(Boolean).join(' · ');
   $('done').hidden = false;
+  void loadStats();
 }
 $('again').onclick = () => lastPdf && save(lastPdf);
 
@@ -339,7 +340,23 @@ $('classId').onchange = () => run(() => loadOptions($('session').value, $('class
 $('exam').onchange = () => { $('done').hidden = true; };
 $('out').onclick = () => { endSession(); location.reload(); };
 
+
+async function loadStats() {
+  try {
+    const r = await fetch('/api/stats');
+    if (!r.ok) return;
+    const { users = 0, downloads = 0 } = await r.json();
+    const parts = [];
+    if (users > 0) parts.push(`${users.toLocaleString()} ${users === 1 ? 'student' : 'students'} served`);
+    if (downloads > 0) parts.push(`${downloads.toLocaleString()} admit ${downloads === 1 ? 'card' : 'cards'} downloaded`);
+    if (!parts.length) return;
+    $('site-stats').textContent = parts.join(' · ');
+    $('site-stats').hidden = false;
+  } catch {}
+}
+
 // ---------- boot ----------
+void loadStats();
 const saved = sessionStorage.getItem('token');
 if (saved) run(() => start(saved), { busyText: 'Restoring your session…' }).then(ok => { if (!ok && !me) sessionStorage.removeItem('token'); });
 else $('contact').focus();

@@ -175,4 +175,5 @@ progress:indeterminate { --progress-bar-animation: progress-indeterminate var(--
 }
 
 .foot p { margin: 0 0 6px; }
+.foot .stats { color: var(--color-ink); font-weight: 500; font-variant-numeric: tabular-nums; }
 .foot a { color: var(--color-muted); text-underline-offset: 3px; }

@@ -12,6 +12,15 @@
     <a href="LICENSE"><strong>MIT License</strong></a>
   </p>
   <p>
+    <a href="https://galgotias-admit-card-download.vercel.app">
+      <img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fgalgotias-admit-card-download.vercel.app%2Fapi%2Fstats%3Fbadge%3Dusers&style=flat" alt="Students served" />
+    </a>
+    &nbsp;
+    <a href="https://galgotias-admit-card-download.vercel.app">
+      <img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fgalgotias-admit-card-download.vercel.app%2Fapi%2Fstats%3Fbadge%3Ddownloads&style=flat" alt="Admit cards downloaded" />
+    </a>
+  </p>
+  <p>
     <a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fomsingh02%2Fgalgotias-admit-card-download&project-name=galgotias-admit-card-download&repository-name=galgotias-admit-card-download&env=APP_TOKEN&envDescription=Portal%20app%20token%20%28kept%20on%20the%20server%2C%20never%20sent%20to%20browsers%29">
       <img src="https://vercel.com/button" alt="Deploy with Vercel" />
     </a>
@@ -34,6 +43,7 @@
 | --- | --- | --- |
 | Static client | [`public/`](public) | Single-page UI (`index.html`, `app.js`, `core.js`, `style.css`). Holds your session token only in `sessionStorage` until the tab closes. |
 | Serverless proxy | [`lib/relay.js`](lib/relay.js), [`api/relay.js`](api/relay.js) | Strict same-origin `POST` pass-through to `api.icloudems.com` and `<client>.icloudems.com`. Refuses redirects, enforces 64 KiB body caps, and stores zero data. |
+| Telemetry &amp; rate limiting | [`api/stats.ts`](api/stats.ts), [`lib/stats.ts`](lib/stats.ts), [`lib/redis.ts`](lib/redis.ts) | Upstash Redis HyperLogLog student counter, PDF download counter, Shields badge JSON, and sliding-window rate limits (zero PII stored). |
 | Vercel routing | [`vercel.json`](vercel.json) | Pins functions to `bom1` (Mumbai) for `gustudentapp.icloudems.com` compatibility and sets `Content-Security-Policy` + `no-referrer` headers. |
 | Netlify support | [`netlify/functions/relay.mjs`](netlify/functions/relay.mjs) | Drop-in wrapper with 120 req/min per-IP rate limiting. |
 | Mock portal & tests | [`dev/`](dev), [`test/app.test.js`](test/app.test.js) | Offline mock student portal and Node test suite (`node:test`). |
