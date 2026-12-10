@@ -1,1 +1,29 @@
-{"name":"admit-card","version":"1.0.0","private":true,"type":"module","engines":{"node":">=20"},"scripts":{"test":"node --test","demo":"node dev/server.js","deploy-link":"node scripts/deploy-link.mjs"}}
+{
+  "name": "galgotias-admit-card-download",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test",
+    "demo": "node dev/server.js",
+    "deploy-link": "node scripts/deploy-link.mjs",
+    "set-domain": "node scripts/set-domain.mjs"
+  },
+  "description": "Unofficial Galgotias University admit card download tool",
+  "author": "Om Singh <contact@omsingh.me> (https://omsingh.me)",
+  "license": "MIT",
+  "homepage": "https://github.com/omsingh02/galgotias-admit-card-download",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/omsingh02/galgotias-admit-card-download.git"
+  },
+  "keywords": [
+    "galgotias-university",
+    "admit-card",
+    "icloudems",
+    "vercel"
+  ]
+}

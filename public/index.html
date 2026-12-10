@@ -6,23 +6,28 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#161412" media="(prefers-color-scheme: dark)">
-<meta name="description" content="Sign in with your portal code and download your exam admit card as a PDF.">
-<title>Admit Card</title>
+<meta name="description" content="Download your Galgotias University admit card as a PDF. Sign in with your portal OTP, pick the exam, and sort out feedback-pending issues. Free and open source.">
+<title>Galgotias University Admit Card Download (Unofficial)</title>
+<link rel="canonical" href="https://galgotias-admit-card-download.vercel.app/">
+<meta name="keywords" content="Galgotias University admit card, GU admit card download, Galgotias ETE admit card, Galgotias admit card not showing, Galgotias feedback pending admit card, iCloudEMS admit card">
+<meta name="author" content="Om Singh">
+<meta property="og:url" content="https://galgotias-admit-card-download.vercel.app/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Admit Card">
-<meta property="og:description" content="Sign in with your portal code and download your exam admit card as a PDF.">
-<meta property="og:image" content="og.png">
+<meta property="og:title" content="Galgotias University Admit Card Download (Unofficial)">
+<meta property="og:description" content="Download your Galgotias University admit card as a PDF. Sign in with your portal OTP, pick the exam, and sort out feedback-pending issues. Free and open source.">
+<meta property="og:image" content="https://galgotias-admit-card-download.vercel.app/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "Galgotias University Admit Card Download (Unofficial)", "url": "https://galgotias-admit-card-download.vercel.app/", "applicationCategory": "EducationalApplication", "operatingSystem": "Any", "description": "Download your Galgotias University admit card as a PDF. Sign in with your portal OTP, pick the exam, and sort out feedback-pending issues. Free and open source.", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "INR"}, "author": {"@type": "Person", "name": "Om Singh", "url": "https://omsingh.me", "sameAs": ["https://github.com/omsingh02", "https://www.linkedin.com/in/omsingh02"]}, "codeRepository": "https://github.com/omsingh02/galgotias-admit-card-download"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How do I download my Galgotias University admit card?", "acceptedAnswer": {"@type": "Answer", "text": "Enter the mobile number or college email registered on the student portal, type the 6-digit code you receive, choose your exam session, class and exam, then press Download admit card. The PDF saves to your device."}}, {"@type": "Question", "name": "Is this the official Galgotias University website?", "acceptedAnswer": {"@type": "Answer", "text": "No. It is an unofficial, open-source student tool. It signs you in to the same iCloudEMS student portal with your own OTP and is not affiliated with Galgotias University or iCloudEMS."}}, {"@type": "Question", "name": "My Galgotias admit card is not showing. What should I do?", "acceptedAnswer": {"@type": "Answer", "text": "If the tool says no admit card is published yet, the portal has not released it for that session, class and exam. Check that all three choices are right, try again later, and contact your department or exam cell if it stays missing."}}, {"@type": "Question", "name": "Admit card is blocked because class feedback is pending. Can this help?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Turn on Complete my class feedback first. The tool lists every open feedback turn and subject, then submits one rating for all questions only after you confirm. Submission cannot be undone, so choose your rating carefully."}}, {"@type": "Question", "name": "I am not receiving the OTP for the student portal.", "acceptedAnswer": {"@type": "Answer", "text": "Use the exact mobile number or email registered with your college, wait a minute, then use Resend code. If it still does not arrive, ask your department to check the contact details on your portal profile."}}, {"@type": "Question", "name": "Is it safe to sign in here?", "acceptedAnswer": {"@type": "Answer", "text": "Your session token stays in this browser tab and is forgotten when you close it. Nothing is stored on a server, and the full source code is public on GitHub so you can check it."}}]}]}</script>
 </head>
 <body>
 <div class="page">
   <header class="brand">
-    <a class="logo" href="./" aria-label="Admit Card, start over">
+    <a class="logo" href="./" aria-label="Galgotias admit card, start over">
       <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M3 6H25V11A3 3 0 0 0 25 17V22H3V17A3 3 0 0 0 3 11Z" fill="currentColor"/><path d="M10 8.5V19.5" stroke="var(--color-plate)" stroke-width="1.5" stroke-dasharray="2 2.5"/></svg>
       <span>Admit Card</span>
     </a>
@@ -35,7 +40,7 @@
 
         <form id="contact-form" class="stage" novalidate>
           <fieldset class="lock">
-            <h1 class="title" tabindex="-1">Get your admit card</h1>
+            <h1 class="title" tabindex="-1">Download your Galgotias University admit card</h1>
             <p class="lede">Sign in with the one-time code your college portal sends you. It takes about a minute.</p>
             <div class="field">
               <label for="contact">Mobile number or college email</label>
@@ -140,7 +145,19 @@
     </article>
   </main>
 
-  <footer class="foot">Your sign-in stays in this browser tab and is forgotten when you close it. <span class="by">Built by AKO Labs</span></footer>
+  <section class="faq" aria-labelledby="faq-title">
+    <h2 id="faq-title">Galgotias University admit card: common questions</h2>
+    <details><summary>How do I download my Galgotias University admit card?</summary><p>Enter the mobile number or college email registered on the student portal, type the 6-digit code you receive, choose your exam session, class and exam, then press Download admit card. The PDF saves to your device.</p></details>
+    <details><summary>Is this the official Galgotias University website?</summary><p>No. It is an unofficial, open-source student tool. It signs you in to the same iCloudEMS student portal with your own OTP and is not affiliated with Galgotias University or iCloudEMS.</p></details>
+    <details><summary>My Galgotias admit card is not showing. What should I do?</summary><p>If the tool says no admit card is published yet, the portal has not released it for that session, class and exam. Check that all three choices are right, try again later, and contact your department or exam cell if it stays missing.</p></details>
+    <details><summary>Admit card is blocked because class feedback is pending. Can this help?</summary><p>Yes. Turn on Complete my class feedback first. The tool lists every open feedback turn and subject, then submits one rating for all questions only after you confirm. Submission cannot be undone, so choose your rating carefully.</p></details>
+    <details><summary>I am not receiving the OTP for the student portal.</summary><p>Use the exact mobile number or email registered with your college, wait a minute, then use Resend code. If it still does not arrive, ask your department to check the contact details on your portal profile.</p></details>
+    <details><summary>Is it safe to sign in here?</summary><p>Your session token stays in this browser tab and is forgotten when you close it. Nothing is stored on a server, and the full source code is public on GitHub so you can check it.</p></details>
+  </section>
+  <footer class="foot">
+    <p>Unofficial student tool. Not affiliated with Galgotias University or iCloudEMS. Your sign-in stays in this browser tab and is forgotten when you close it.</p>
+    <p class="by">Open source · Built by <a href="https://omsingh.me" rel="noopener">Om Singh</a> · <a href="https://github.com/omsingh02/galgotias-admit-card-download" rel="noopener">GitHub</a> · <a href="https://www.linkedin.com/in/omsingh02" rel="noopener">LinkedIn</a> · <a href="mailto:contact@omsingh.me">contact@omsingh.me</a></p>
+  </footer>
 </div>
 
 <dialog id="confirm" aria-labelledby="confirm-title">

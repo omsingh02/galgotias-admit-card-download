@@ -1,6 +1,6 @@
 {
-  "name": "Admit Card",
-  "short_name": "Admit Card",
+  "name": "Galgotias University Admit Card",
+  "short_name": "GU Admit Card",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f4f1ea",

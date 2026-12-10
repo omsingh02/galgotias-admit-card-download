@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://galgotias-admit-card-download.vercel.app/sitemap.xml
