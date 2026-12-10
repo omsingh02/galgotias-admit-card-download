@@ -7,7 +7,7 @@
     "api/relay.js": {
       "maxDuration": 30
     },
-    "api/stats.ts": {
+    "api/stats.js": {
       "maxDuration": 15
     }
   },

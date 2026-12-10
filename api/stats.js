@@ -1,6 +1,6 @@
-import { getStats } from '../lib/stats.ts';
+import { getStats } from '../lib/stats.js';
 
-export async function GET(req: Request): Promise<Response> {
+export async function GET(req) {
   const stats = await getStats();
   const badge = new URL(req.url).searchParams.get('badge');
 

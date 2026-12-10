@@ -73,8 +73,8 @@ test('demo portal drives the whole flow through the relay', async () => {
 });
 
 test('stats and badges aggregate anonymously without PII', async () => {
-  const { recordStudent, recordDownload, getStats } = await import('../lib/stats.ts');
-  const { GET } = await import('../api/stats.ts');
+  const { recordStudent, recordDownload, getStats } = await import('../lib/stats.js');
+  const { GET } = await import('../api/stats.js');
   const seenHll = new Set();
   const kv = new Map();
   const fakePipe = () => {

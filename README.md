@@ -43,7 +43,7 @@
 | --- | --- | --- |
 | Static client | [`public/`](public) | Single-page UI (`index.html`, `app.js`, `core.js`, `style.css`). Holds your session token only in `sessionStorage` until the tab closes. |
 | Serverless proxy | [`lib/relay.js`](lib/relay.js), [`api/relay.js`](api/relay.js) | Strict same-origin `POST` pass-through to `api.icloudems.com` and `<client>.icloudems.com`. Refuses redirects, enforces 64 KiB body caps, and stores zero data. |
-| Telemetry &amp; rate limiting | [`api/stats.ts`](api/stats.ts), [`lib/stats.ts`](lib/stats.ts), [`lib/redis.ts`](lib/redis.ts) | Upstash Redis HyperLogLog student counter, PDF download counter, Shields badge JSON, and sliding-window rate limits (zero PII stored). |
+| Telemetry &amp; rate limiting | [`api/stats.js`](api/stats.js), [`lib/stats.js`](lib/stats.js), [`lib/redis.ts`](lib/redis.ts) | Upstash Redis HyperLogLog student counter, PDF download counter, Shields badge JSON, and sliding-window rate limits (zero PII stored). |
 | Vercel routing | [`vercel.json`](vercel.json) | Pins functions to `bom1` (Mumbai) for `gustudentapp.icloudems.com` compatibility and sets `Content-Security-Policy` + `no-referrer` headers. |
 | Netlify support | [`netlify/functions/relay.mjs`](netlify/functions/relay.mjs) | Drop-in wrapper with 120 req/min per-IP rate limiting. |
 | Mock portal & tests | [`dev/`](dev), [`test/app.test.js`](test/app.test.js) | Offline mock student portal and Node test suite (`node:test`). |
