@@ -29,7 +29,7 @@ button, input, select { font: inherit; color: inherit; }
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 ::selection { background: var(--color-accent-soft); }
 
-.page { width: 100%; max-width: 34rem; margin-inline: auto; padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); }
+.page { width: 100%; max-width: 34rem; min-height: 100dvh; display: flex; flex-direction: column; margin-inline: auto; padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); }
 
 .brand { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; min-height: 44px; }
 .logo { display: inline-flex; align-items: center; gap: 10px; color: var(--color-accent); text-decoration: none; }
@@ -155,7 +155,7 @@ progress:indeterminate { --progress-bar-animation: progress-indeterminate var(--
 .status { margin-top: 12px; font-size: 0.875rem; color: var(--color-muted); }
 .status:empty { display: none; }
 
-.foot { margin-top: 24px; font-size: 0.8125rem; color: var(--color-muted); text-align: center; text-wrap: balance; }
+.foot { margin-top: auto; padding-top: 32px; font-size: 0.8125rem; color: var(--color-muted); text-align: center; text-wrap: balance; }
 .noscript { max-width: 34rem; margin: 16px auto; padding: 0 16px; text-align: center; }
 
 @media (max-width: 30rem) {
