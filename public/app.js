@@ -153,6 +153,7 @@ async function start(token) {
   $('who-meta').textContent = [me.admno, me.year].filter(Boolean).join(' · ');
   $('avatar').textContent = initials(me.name || '');
   $('done').hidden = true;
+  $('star-card').hidden = true;
   $('feedback-fields').hidden = true;
   $('fb-list').replaceChildren();
   $('fb-list').hidden = true;
@@ -199,6 +200,7 @@ async function download(note = '') {
   $('done-title').textContent = 'Admit card downloaded';
   $('done-note').textContent = [lastPdf.name, note].filter(Boolean).join(' · ');
   $('done').hidden = false;
+  $('star-card').hidden = false;
   void loadStats();
 }
 $('again').onclick = () => lastPdf && save(lastPdf);

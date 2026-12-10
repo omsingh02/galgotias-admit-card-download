@@ -148,6 +148,14 @@ progress:indeterminate { --progress-bar-animation: progress-indeterminate var(--
 .done-text span { color: var(--color-muted); }
 .done .link { color: var(--color-success); }
 
+.star-card { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 12px; padding: 12px 14px; background: var(--color-paper-2); border: 1px solid var(--color-rule); animation: rise 280ms var(--ease) 100ms both; }
+.star-copy { flex: 1; min-width: 0; display: grid; gap: 2px; font-size: 0.875rem; }
+.star-copy strong { color: var(--color-ink); font-weight: 650; }
+.star-copy span { color: var(--color-muted); font-size: 0.8125rem; line-height: 1.35; }
+.star-btn { flex: none; min-height: 44px; padding: 8px 14px; border-width: 1px; font-size: 0.8125rem; text-decoration: none; white-space: nowrap; }
+.star-btn svg { color: var(--color-accent); }
+.star-btn:hover { border-color: var(--color-ink); background: var(--color-plate); }
+
 .alert { display: flex; align-items: flex-start; gap: 10px; margin-top: 16px; padding: 12px 14px; background: var(--color-error-bg); color: var(--color-error); border: 1px solid var(--color-error); font-size: 0.875rem; font-weight: 500; animation: rise 200ms var(--ease) both; }
 .alert svg { flex: none; margin-top: 1px; }
 .alert p { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -164,6 +172,8 @@ progress:indeterminate { --progress-bar-animation: progress-indeterminate var(--
   .title { font-size: 1.55rem; }
   .field-grid { grid-template-columns: 1fr; }
   .actions { flex-direction: column; }
+  .star-card { flex-direction: column; align-items: stretch; }
+  .star-btn { width: 100%; }
   .steps li { font-size: 0.75rem; }
 }
 @media (prefers-reduced-motion: reduce) {
