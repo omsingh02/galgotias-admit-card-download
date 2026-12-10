@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161412" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Sign in with your portal code and download your exam admit card as a PDF.">
+<title>Admit Card</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Admit Card">
+<meta property="og:description" content="Sign in with your portal code and download your exam admit card as a PDF.">
+<meta property="og:image" content="og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="page">
+  <header class="brand">
+    <a class="logo" href="./" aria-label="Admit Card, start over">
+      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M3 6H25V11A3 3 0 0 0 25 17V22H3V17A3 3 0 0 0 3 11Z" fill="currentColor"/><path d="M10 8.5V19.5" stroke="var(--color-plate)" stroke-width="1.5" stroke-dasharray="2 2.5"/></svg>
+      <span>Admit Card</span>
+    </a>
+    <button id="out" type="button" class="link" hidden>Sign out</button>
+  </header>
+
+  <main>
+    <article class="ticket" id="ticket" data-stage="1">
+      <div class="ticket-body">
+
+        <form id="contact-form" class="stage" novalidate>
+          <fieldset class="lock">
+            <h1 class="title" tabindex="-1">Get your admit card</h1>
+            <p class="lede">Sign in with the one-time code your college portal sends you. It takes about a minute.</p>
+            <div class="field">
+              <label for="contact">Mobile number or college email</label>
+              <input id="contact" name="contact" type="text" inputmode="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+              <p class="hint">Use the one registered with your college.</p>
+            </div>
+            <div class="actions"><button class="btn btn-primary" type="submit">Send code</button></div>
+          </fieldset>
+        </form>
+
+        <form id="otp-form" class="stage" hidden novalidate>
+          <fieldset class="lock">
+            <h2 class="title" tabindex="-1">Enter your code</h2>
+            <p class="lede">We sent a 6-digit code to <strong id="sent-to"></strong>.</p>
+            <div class="field">
+              <label for="otp">6-digit code</label>
+              <input id="otp" name="otp" class="otp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="······" required>
+            </div>
+            <div class="actions"><button class="btn btn-primary" type="submit">Verify</button></div>
+            <div class="row-links">
+              <button id="change" type="button" class="link">Change number</button>
+              <button id="resend" type="button" class="link" disabled>Resend code</button>
+            </div>
+          </fieldset>
+        </form>
+
+        <form id="card-form" class="stage" hidden novalidate>
+          <fieldset class="lock">
+            <div class="student">
+              <span class="avatar" id="avatar" aria-hidden="true"></span>
+              <div><p class="student-name" id="who-name"></p><p class="student-meta" id="who-meta"></p></div>
+            </div>
+            <h2 class="title" tabindex="-1">Choose your exam</h2>
+            <div class="field">
+              <label for="session">Exam session</label>
+              <select id="session"></select>
+            </div>
+            <div class="field-grid">
+              <div class="field"><label for="classId">Class</label><select id="classId"></select></div>
+              <div class="field"><label for="exam">Exam</label><select id="exam"></select></div>
+            </div>
+
+            <label class="opt-card" for="feedback">
+              <input id="feedback" type="checkbox" role="switch">
+              <span class="opt-text">
+                <strong>Complete my class feedback first</strong>
+                <small>Gives one rating to every question in each open feedback turn. You review the list before anything is sent.</small>
+              </span>
+            </label>
+
+            <div id="feedback-fields" hidden>
+              <div class="rating" role="radiogroup" aria-labelledby="rating-label">
+                <p id="rating-label" class="label">Rating for every question</p>
+                <div class="rating-row">
+                  <label class="rate"><input type="radio" name="rating" value="1"><span>1</span></label>
+                  <label class="rate"><input type="radio" name="rating" value="2"><span>2</span></label>
+                  <label class="rate"><input type="radio" name="rating" value="3"><span>3</span></label>
+                  <label class="rate"><input type="radio" name="rating" value="4"><span>4</span></label>
+                  <label class="rate"><input type="radio" name="rating" value="5"><span>5</span></label>
+                </div>
+                <div class="rating-ends" aria-hidden="true"><span>Lowest</span><span>Highest</span></div>
+              </div>
+              <div class="field">
+                <label for="comment">Comment <span class="opt">(optional)</span></label>
+                <input id="comment" type="text" maxlength="200" autocomplete="off">
+              </div>
+              <section id="preview" class="preview" hidden aria-labelledby="preview-title">
+                <h3 id="preview-title"></h3>
+                <ul id="turns" class="turns"></ul>
+                <p class="final-note">Submission is final and can’t be undone.</p>
+              </section>
+            </div>
+
+            <div class="actions"><button id="go" class="btn btn-primary" type="submit">Download admit card</button></div>
+          </fieldset>
+
+          <div id="progress" class="progress" hidden>
+            <progress id="bar" max="1" value="0" aria-label="Feedback submission progress"></progress>
+          </div>
+          <div id="done" class="done" role="status" hidden>
+            <svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg>
+            <div class="done-text"><strong id="done-title"></strong><span id="done-note"></span></div>
+            <button id="again" type="button" class="link">Download again</button>
+          </div>
+        </form>
+
+        <div id="alert" class="alert" role="alert" hidden>
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 5.5v5.5M10 13.5v1.5"/></svg>
+          <p id="alert-text"></p>
+          <button id="alert-retry" type="button" class="link" hidden>Try again</button>
+        </div>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+      </div>
+
+      <nav class="ticket-stub" aria-label="Progress">
+        <ol class="steps">
+          <li><span class="step-n">1</span> Sign in</li>
+          <li><span class="step-n">2</span> Verify</li>
+          <li><span class="step-n">3</span> Download</li>
+        </ol>
+      </nav>
+    </article>
+  </main>
+
+  <footer class="foot">Your sign-in stays in this browser tab and is forgotten when you close it. <span class="by">Built by AKO Labs</span></footer>
+</div>
+
+<dialog id="confirm" aria-labelledby="confirm-title">
+  <form method="dialog">
+    <h2 id="confirm-title" class="dialog-title">Submit feedback?</h2>
+    <div id="confirm-body" class="dialog-body"></div>
+    <div class="actions">
+      <button class="btn btn-secondary" value="cancel">Go back</button>
+      <button class="btn btn-primary" value="ok">Submit and download</button>
+    </div>
+  </form>
+</dialog>
+
+<noscript><p class="noscript">This page needs JavaScript to sign in and download your admit card.</p></noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>

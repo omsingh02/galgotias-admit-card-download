@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { handle } from '../lib/relay.js';
+import * as P from '../public/core.js';
+
+process.env.APP_TOKEN = 'app-secret';
+const jwt = c => `x.${Buffer.from(JSON.stringify(c)).toString('base64url')}.y`;
+const req = (body, origin = 'https://a.test') => new Request('https://a.test/api/relay', { method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+let seen = [], reply = () => new Response('{}');
+const portal = async (url, init) => { seen.push([url, init]); return reply(url, init); };
+
+test('relay rules', async () => {
+  globalThis.fetch = portal;
+  assert.equal((await handle(req({ path: 'users/login', data: {} }, 'https://evil.test'))).status, 403);
+  assert.equal((await handle(req({ path: 'other', data: {}, token: 't' }))).status, 404);
+  assert.equal(seen.length, 0);
+  await handle(req({ path: 'users/login', data: {}, token: 'ignored' }));
+  assert.equal(seen[0][1].headers.authorization, 'app-secret');
+  await handle(req({ path: 'corecampus/quiz/save_class_Feedback_Sha.php', data: {}, token: jwt({ client_id: 'ABC' }) }));
+  assert.ok(seen[1][0].startsWith('https://abc.icloudems.com/'));
+  assert.equal((await handle(req({ path: 'corecampus/quiz/save_class_Feedback_Sha.php', data: {}, token: jwt({ client_id: 'evil.com/' }) }))).status, 401);
+  reply = () => new Response(null, { status: 302, headers: { location: 'https://evil.test' } });
+  assert.equal((await handle(req({ path: 'users/login', data: {} }))).status, 502);
+});
+
+test('feedback then PDF, end to end through the relay', async () => {
+  const actions = [];
+  reply = (url, init) => {
+    const body = init.headers['content-type'].includes('json') ? JSON.parse(init.body) : Object.fromEntries(new URLSearchParams(init.body));
+    actions.push(body.action || body.method);
+    if (body.action === 'index') return Response.json({ status: 1, Subjects: [{ SubId: 7, EmpID: 9, LectType: 'PP' }], THQuestion: [{ qId: 1, q_type_m: 'Rating' }] });
+    if (body.action === 'printMe') return new Response('junk%PDF-1.4');
+    if (body.method === 'SubmitForm') return Response.json({ finalClassListArray: [{}] });
+    return Response.json({ status: 'success' });
+  };
+  globalThis.fetch = (url, init) => url === '/api/relay' ? handle(req(JSON.parse(init.body))) : portal(url, init);
+  const s = { token: jwt({ client_id: 'abc' }), client: 'abc', admno: '1', br: '1', year: '2026', classId: '3' };
+  await P.submitTurn(s, '1', '4', '');
+  assert.deepEqual(actions, ['index', 'InsertData', 'FinalSubmit']);
+  const bytes = await P.pdf(s, { session: 'a', classId: '3', exam: 'e' });
+  assert.equal(Buffer.from(bytes).toString(), '%PDF-1.4');
+});
+
+test('contact helpers', () => {
+  assert.equal(P.normalizeContact(' 98765 43210 '), '9876543210');
+  assert.equal(P.normalizeContact(' A@College.edu '), 'A@College.edu');
+  assert.ok(P.isContact('+919876543210') && P.isContact('a@b.co') && !P.isContact('12345') && !P.isContact('a@b'));
+  assert.equal(P.maskContact('9876543210'), '••••••3210');
+  assert.equal(P.maskContact('aarav@college.edu'), 'a•••@college.edu');
+  assert.equal(P.deviceId().length, 64);
+});
+
+test('demo portal drives the whole flow through the relay', async () => {
+  const { mockPortal } = await import('../dev/mock-portal.js');
+  const upstream = mockPortal({ delay: 0 });
+  globalThis.fetch = (url, init) => url === '/api/relay' ? handle(req(JSON.parse(init.body))) : upstream(url, init);
+  const login = { contact: '9876543210', deviceid: 'd', appversion: '3.2.4' };
+  const bad = await P.call('users/login/validate', { ...login, otp: '000000' }, { retry: false });
+  assert.equal(P.find(bad, 'access_token'), undefined);
+  const token = P.find(await P.call('users/login/validate', { ...login, otp: '123456' }, { retry: false }), 'access_token');
+  const s = await P.student(token);
+  assert.equal(s.name, 'Aarav Sharma');
+  const o = await P.options(s);
+  assert.equal(o.exams.find(e => e[0] === o.exam)[1], 'ETE (End Term)');
+  const turns = await P.openTurns(s);
+  assert.equal(turns.length, 2);
+  for (const t of turns) await P.submitTurn(s, t.tp, '5', '');
+  assert.equal((await P.openTurns(s)).length, 0);
+  const bytes = await P.pdf(s, { session: o.session, classId: o.classId, exam: o.exam });
+  assert.equal(Buffer.from(bytes).subarray(0, 8).toString(), '%PDF-1.4');
+});

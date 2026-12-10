@@ -1,0 +1,1 @@
+{"name":"admit-card","version":"1.0.0","private":true,"type":"module","engines":{"node":">=20"},"scripts":{"test":"node --test","demo":"node dev/server.js","deploy-link":"node scripts/deploy-link.mjs"}}
