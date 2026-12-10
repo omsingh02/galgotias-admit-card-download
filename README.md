@@ -1,39 +1,81 @@
-# Galgotias University Admit Card Download (Unofficial)
+<div align="center">
+  <img src="public/icon-192.png" alt="Admit Card logo" width="76" height="76" />
+  <h1>Galgotias University Admit Card Download</h1>
+  <p>Unofficial, zero-storage web tool to sign in via OTP, clear pending class feedback in the background with live progress, and download your admit card PDF.</p>
+  <p>
+    <a href="https://galgotias-admit-card-download.vercel.app"><strong>Live App</strong></a>
+    &nbsp;&middot;&nbsp;
+    <a href="#local-demo"><strong>Local Demo</strong></a>
+    &nbsp;&middot;&nbsp;
+    <a href="#deploy"><strong>Deploy</strong></a>
+    &nbsp;&middot;&nbsp;
+    <a href="LICENSE"><strong>MIT License</strong></a>
+  </p>
+  <p>
+    <a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fomsingh02%2Fgalgotias-admit-card-download&project-name=galgotias-admit-card-download&repository-name=galgotias-admit-card-download&env=APP_TOKEN&envDescription=Portal%20app%20token%20%28kept%20on%20the%20server%2C%20never%20sent%20to%20browsers%29">
+      <img src="https://vercel.com/button" alt="Deploy with Vercel" />
+    </a>
+  </p>
+</div>
 
-Free, open-source tool to download your **Galgotias University admit card** as a PDF. Sign in with the OTP your student
-portal (iCloudEMS) sends, pick the session, class and exam, and download. It also fixes the common
-**"admit card not showing / feedback pending"** problem: optionally complete your open class feedback first. You see the
-exact turns and subjects and must confirm, because submission cannot be undone.
+> Unofficial student utility. Not affiliated with Galgotias University or iCloudEMS.
 
-> Unofficial. Not affiliated with Galgotias University or iCloudEMS.
+---
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fomsingh02%2Fgalgotias-admit-card-download&project-name=galgotias-admit-card-download&repository-name=galgotias-admit-card-download&env=APP_TOKEN&envDescription=Portal%20app%20token%20%28kept%20on%20the%20server%2C%20never%20sent%20to%20browsers%29)
+## What it does
 
-## One-click deploy
-1. Click **Deploy with Vercel** above. Vercel asks for **APP_TOKEN** (your portal app token). Paste it and deploy. No build step.
-2. Run `npm run set-domain https://your-domain.com` once, commit, and push, so the canonical URL, sitemap and link previews use your real domain.
-3. Add the site to [Google Search Console](https://search.google.com/search-console) and submit `/sitemap.xml` so students can find it.
+1. **OTP sign-in** — Enter the mobile number or college email registered on your student portal and verify the 6-digit code.
+2. **Background feedback check & completion** — Automatically checks for open class feedback turns while loading exam options. If feedback is pending, it submits turns sequentially with live progress (with a **Pause** option to pick a different rating or comment).
+3. **Direct admit card PDF** — As soon as feedback is already complete or finishes submitting, it downloads the admit card PDF directly to your device.
 
-Netlify also works: import the repo and set `APP_TOKEN`. `netlify/functions/relay.mjs` rate-limits `/api/relay` to 120 requests per minute per IP.
+## Architecture & privacy
 
-## Try it without the real portal
-`npm run demo` starts a local mock portal at http://localhost:3000. Use any 10-digit number and the code `123456`.
+| Layer | File(s) | Responsibility |
+| --- | --- | --- |
+| Static client | [`public/`](public) | Single-page UI (`index.html`, `app.js`, `core.js`, `style.css`). Holds your session token only in `sessionStorage` until the tab closes. |
+| Serverless proxy | [`lib/relay.js`](lib/relay.js), [`api/relay.js`](api/relay.js) | Strict same-origin `POST` pass-through to `api.icloudems.com` and `<client>.icloudems.com`. Refuses redirects, enforces 64 KiB body caps, and stores zero data. |
+| Vercel routing | [`vercel.json`](vercel.json) | Pins functions to `bom1` (Mumbai) for `gustudentapp.icloudems.com` compatibility and sets `Content-Security-Policy` + `no-referrer` headers. |
+| Netlify support | [`netlify/functions/relay.mjs`](netlify/functions/relay.mjs) | Drop-in wrapper with 120 req/min per-IP rate limiting. |
+| Mock portal & tests | [`dev/`](dev), [`test/app.test.js`](test/app.test.js) | Offline mock student portal and Node test suite (`node:test`). |
 
-## How it works
-- `public/` is a static site. All portal logic (`core.js`) runs in the browser.
-- `lib/relay.js` is the only server code: an allow-listed pass-through to the portal. It stores nothing, follows no redirects,
-  accepts only same-origin POSTs, and talks only to `api.icloudems.com` and the student's own `<client>.icloudems.com`.
-- `APP_TOKEN` stays in the server environment. The student's session token lives in `sessionStorage` and is gone when the tab closes.
+`APP_TOKEN` lives strictly in the server environment and is never sent to browsers.
 
-## Test
-`npm test` (Node 20+): relay rules, contact helpers, and a full sign-in, feedback and PDF run against the mock portal.
+## Local demo
 
-## Know before you share
-- Not yet tried against the real portal. The first real OTP login is the first real test.
-- Anyone with the URL can use the relay with your app token, so share the link only with students.
-- Free tiers pause a site when monthly limits are exceeded. One college's load should sit well inside them.
+Run without touching the real university portal (Node 20+):
+
+```bash
+npm run demo
+```
+
+Opens a mock portal at `http://localhost:3000`. Use any 10-digit number and OTP code `123456`.
+
+## Tests
+
+```bash
+npm test
+```
+
+Runs relay security rules, contact validation, feedback submission step callbacks, PDF extraction, and full mock-portal integration.
+
+## Deploy
+
+1. Click **Deploy with Vercel** above (or import in Netlify).
+2. Set **`APP_TOKEN`** in Environment Variables (`.env.example`).
+3. Keep **`regions: ["bom1"]`** in [`vercel.json`](vercel.json) when deploying to Vercel—`gustudentapp.icloudems.com` blocks non-Indian data center IPs with `403`.
+4. Optionally update canonical/sitemap URLs for a custom domain:
+
+```bash
+npm run set-domain https://your-domain.com
+```
+
+## Notes
+
+- Anyone with the deployed URL can initiate OTP flows through your server `APP_TOKEN`, so share thoughtfully.
+- Free serverless plans pause if monthly invocation quotas are exhausted.
 
 ## Author
-Built by [Om Singh](https://omsingh.me) · [GitHub](https://github.com/omsingh02) · [LinkedIn](https://www.linkedin.com/in/omsingh02) · contact@omsingh.me
 
-MIT licensed. Archivo font by Omnibus-Type, SIL OFL (`public/fonts/OFL.txt`).
+Built by [Om Singh](https://omsingh.me) &middot; [GitHub](https://github.com/omsingh02) &middot; [LinkedIn](https://www.linkedin.com/in/omsingh02) &middot; `contact@omsingh.me`
+
+[MIT](LICENSE) &middot; Archivo font by Omnibus-Type ([SIL OFL](public/fonts/OFL.txt))

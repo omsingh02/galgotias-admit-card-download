@@ -12,7 +12,7 @@
     "deploy-link": "node scripts/deploy-link.mjs",
     "set-domain": "node scripts/set-domain.mjs"
   },
-  "description": "Unofficial Galgotias University admit card download tool",
+  "description": "Unofficial Galgotias University admit card PDF downloader with OTP sign-in and background feedback completion",
   "author": "Om Singh <contact@omsingh.me> (https://omsingh.me)",
   "license": "MIT",
   "homepage": "https://github.com/omsingh02/galgotias-admit-card-download",
@@ -24,6 +24,9 @@
     "galgotias-university",
     "admit-card",
     "icloudems",
-    "vercel"
+    "student-portal",
+    "pdf-downloader",
+    "vercel",
+    "nodejs"
   ]
 }
