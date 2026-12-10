@@ -35,7 +35,9 @@ test('feedback then PDF, end to end through the relay', async () => {
   };
   globalThis.fetch = (url, init) => url === '/api/relay' ? handle(req(JSON.parse(init.body))) : portal(url, init);
   const s = { token: jwt({ client_id: 'abc' }), client: 'abc', admno: '1', br: '1', year: '2026', classId: '3' };
-  await P.submitTurn(s, '1', '4', '');
+  const steps = [];
+  await P.submitTurn(s, '1', '4', '', st => steps.push(st));
+  assert.deepEqual(steps, ['index', 'save', 'finalize']);
   assert.deepEqual(actions, ['index', 'InsertData', 'FinalSubmit']);
   const bytes = await P.pdf(s, { session: 'a', classId: '3', exam: 'e' });
   assert.equal(Buffer.from(bytes).toString(), '%PDF-1.4');

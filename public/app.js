@@ -2,7 +2,8 @@ import * as P from './core.js';
 const $ = id => document.getElementById(id);
 const STAGE = { 'contact-form': 1, 'otp-form': 2, 'card-form': 3 };
 const RESEND_SECONDS = 30;
-let me, login, pending = null, busy = false, resendAt = 0, resendTimer, lastPdf = null;
+let me, login, pending = [], busy = false, resendAt = 0, resendTimer, lastPdf = null;
+let flowId = 0, fbStopRequested = false, fbActive = false, autoDownloaded = false, optionsReady = Promise.resolve(false);
 
 // ---------- small UI helpers ----------
 const say = text => { $('status').textContent = text; };
@@ -29,7 +30,7 @@ function stage(id, focusId) {
 const el = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text, className: cls || '' });
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-// Runs one async action: locks the visible form, shows progress, turns errors into a readable alert.
+// Runs one foreground action: locks controls while running and surfaces readable errors.
 async function run(task, { busyText = '', button } = {}) {
   if (busy) return false;
   busy = true; clearAlert(); $('done').hidden = true; say(busyText);
@@ -55,7 +56,11 @@ async function run(task, { busyText = '', button } = {}) {
 }
 
 function endSession() {
-  sessionStorage.clear(); me = null; pending = null;
+  flowId++;
+  fbStopRequested = true;
+  fbActive = false;
+  autoDownloaded = false;
+  sessionStorage.clear(); me = null; pending = [];
   if (lastPdf) URL.revokeObjectURL(lastPdf.url);
   lastPdf = null;
 }
@@ -108,42 +113,76 @@ $('otp-form').onsubmit = async e => {
 $('resend').onclick = () => run(async () => { await sendCode(login.contact); startResendTimer(); say('A new code is on its way.'); }, { busyText: 'Sending a new code…' });
 $('change').onclick = () => { clearInterval(resendTimer); login = null; stage('contact-form', 'contact'); $('contact').select(); };
 
-// ---------- step 3: choose exam, optional feedback, download ----------
+// ---------- step 3: background feedback check/submit + exam options + PDF ----------
 const initials = name => (name.match(/\p{L}+/gu) || []).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '•';
+
+function setFbHeader(title, note, { showProgress = false, showStop = false, done = false } = {}) {
+  $('fb-panel').hidden = false;
+  $('fb-panel').classList.toggle('is-done', done);
+  $('fb-title').textContent = title;
+  $('fb-note').textContent = note;
+  $('progress').hidden = !showProgress;
+  $('fb-stop').hidden = !showStop;
+  if (showStop) { $('fb-stop').disabled = false; $('fb-stop').textContent = 'Pause'; }
+}
+
+function renderTurnRows(turns) {
+  const rows = turns.map(t => {
+    const li = el('li');
+    const left = el('span', `${t.name} · ${plural(t.subjects.length, 'subject')}`);
+    const state = el('span', 'Pending', 'fb-state');
+    li.append(left, state);
+    return { turn: t, li, state };
+  });
+  $('fb-list').replaceChildren(...rows.map(r => r.li));
+  $('fb-list').hidden = !rows.length;
+  return rows;
+}
+
 async function start(token) {
   const profile = await P.student(token);
   me = profile;
+  const myFlow = ++flowId;
+  fbStopRequested = false;
+  fbActive = false;
+  autoDownloaded = false;
+  pending = [];
+
   sessionStorage.setItem('token', token);
   $('who-name').textContent = me.name || me.admno;
   $('who-meta').textContent = [me.admno, me.year].filter(Boolean).join(' · ');
   $('avatar').textContent = initials(me.name || '');
-  resetPreview(); $('done').hidden = true;
+  $('done').hidden = true;
+  $('feedback-fields').hidden = true;
+  $('fb-list').replaceChildren();
+  $('fb-list').hidden = true;
   stage('card-form', 'session');
+
   for (const id of ['session', 'classId', 'exam']) $(id).replaceChildren(new Option('Loading…', ''));
   $('go').disabled = true;
-  await loadOptions();
+
+  optionsReady = loadOptions(myFlow).then(() => true).catch(e => {
+    if (myFlow === flowId) fail(e.message || 'Could not load exams.', () => { optionsReady = loadOptions(myFlow).then(() => true); });
+    return false;
+  });
+  void autoFeedback(myFlow);
 }
 
 async function loadOptions(session, classId) {
+  let myFlow = flowId;
+  if (typeof session === 'number') { myFlow = session; session = undefined; }
   let o;
   try { o = await P.options(me, session, classId); } catch (e) { e.retryLoad = true; throw e; }
+  if (myFlow !== flowId || !me) return false;
   const none = { session: 'No sessions found', classId: 'No classes found', exam: 'No exams published' };
   for (const [id, items, value] of [['session', o.sessions, o.session], ['classId', o.classes, o.classId], ['exam', o.exams, o.exam]]) {
     $(id).replaceChildren(...(items.length ? items.map(([v, label]) => new Option(label, v)) : [new Option(none[id], '')]));
     $(id).value = value;
     $(id).disabled = !items.length;
   }
-  resetPreview();
   $('go').disabled = !$('exam').value;
-  say(''); if (!$('exam').value) say('No exam is published for this selection yet. Try another session or class.');
-}
-
-function goLabel() { return !$('feedback').checked ? 'Download admit card' : pending ? 'Submit feedback and download' : 'Review feedback'; }
-function resetPreview() { pending = null; $('preview').hidden = true; $('turns').replaceChildren(); $('go').textContent = goLabel(); }
-function renderPreview() {
-  $('preview-title').textContent = `${plural(pending.length, 'open feedback turn')} to submit`;
-  $('turns').replaceChildren(...pending.map(t => { const li = el('li'); li.append(el('strong', t.name)); const ul = el('ul'); ul.append(...t.subjects.map(s => el('li', s))); li.append(ul); return li; }));
-  $('preview').hidden = false; $('go').textContent = goLabel();
+  if (!$('exam').value && !fbActive) say('No exam is published for this selection yet. Try another session or class.');
+  return true;
 }
 
 function save({ url, name }) {
@@ -163,56 +202,138 @@ async function download(note = '') {
 }
 $('again').onclick = () => lastPdf && save(lastPdf);
 
-const askConfirm = (rating, comment, turns) => new Promise(resolve => {
-  const subjects = turns.reduce((n, t) => n + t.subjects.length, 0);
-  const body = $('confirm-body');
-  const p1 = el('p'); p1.append('You’re about to rate every question ', el('strong', `${rating} out of 5`), ` across ${plural(turns.length, 'turn')} and ${plural(subjects, 'subject')}.`);
-  const p2 = el('p'); p2.append(el('strong', 'This is final and can’t be undone.'), ' Your admit card downloads right after.');
-  body.replaceChildren(p1, ...(comment.trim() ? [el('p', `Comment: “${comment.trim()}”`)] : []), p2);
-  const dlg = $('confirm');
-  dlg.returnValue = '';
-  dlg.addEventListener('close', () => resolve(dlg.returnValue === 'ok'), { once: true });
-  dlg.showModal();
-});
-
-async function review() {
-  const turns = await P.openTurns(me);
-  if (!turns.length) { await download('No open feedback to complete'); return; }
-  pending = turns; renderPreview(); say('Check the list, then submit when you’re ready.');
+async function triggerDirectDownload(note, myFlow) {
+  const loaded = await optionsReady;
+  while (busy && myFlow === flowId) await new Promise(r => setTimeout(r, 25));
+  if (myFlow !== flowId || !loaded || !$('exam').value || autoDownloaded) return;
+  autoDownloaded = true;
+  await run(() => download(note), { busyText: 'Downloading admit card…', button: $('go') });
 }
-async function submitAll(rating, comment) {
-  const total = pending.length;
+
+async function runTurns(rows, rating, comment, myFlow) {
+  const total = rows.length;
   let done = 0;
+  fbActive = true;
+  fbStopRequested = false;
   const guard = e => e.preventDefault();
   addEventListener('beforeunload', guard);
-  $('bar').max = total; $('bar').value = 0; $('progress').hidden = false;
+  $('bar').max = total * 2;
+  $('bar').value = 0;
+  $('feedback-fields').hidden = true;
+
   try {
-    while (pending.length) {
-      say(`Submitting ${pending[0].name} (${done + 1} of ${total})…`);
-      await P.submitTurn(me, pending[0].tp, rating, comment);
-      pending.shift(); $('bar').value = ++done;
+    while (rows.length) {
+      if (myFlow !== flowId || fbStopRequested) break;
+      const item = rows[0];
+      const t = item.turn;
+      item.li.className = 'is-active';
+      setFbHeader(`Completing feedback (${done + 1} of ${total})`, `${t.name} · ${plural(t.subjects.length, 'subject')} · rating ${rating}/5`, { showProgress: true, showStop: true });
+      say(`Submitting ${t.name} (${done + 1} of ${total})…`);
+
+      await P.submitTurn(me, t.tp, rating, comment, step => {
+        if (myFlow !== flowId) return;
+        if (step === 'index') item.state.textContent = 'Checking…';
+        else if (step === 'save') { item.state.textContent = 'Saving…'; $('bar').value = done * 2 + 1; }
+        else if (step === 'finalize') item.state.textContent = 'Finalizing…';
+      });
+
+      item.li.className = 'is-done';
+      item.state.textContent = 'Done';
+      rows.shift();
+      $('bar').value = ++done * 2;
     }
-  } catch (e) {
-    if (done) { e.message = `${plural(done, 'turn')} submitted so far. ${e.message} Tap the button to continue with the rest.`; renderPreview(); }
-    throw e;
-  } finally { removeEventListener('beforeunload', guard); $('progress').hidden = true; }
-  $('feedback').checked = false; $('feedback-fields').hidden = true; resetPreview();
-  try { await download(`Feedback submitted for ${plural(total, 'turn')}`); }
-  catch (e) { e.message = `Your feedback was submitted, but the download failed. ${e.message}`; throw e; }
+  } finally {
+    fbActive = false;
+    removeEventListener('beforeunload', guard);
+  }
+
+  if (myFlow !== flowId) return;
+
+  if (rows.length) {
+    pending = rows.map(r => r.turn);
+    setFbHeader(`Feedback paused (${done} of ${total} complete)`, 'Pick a rating below to finish the rest, or download anyway.', { showProgress: false, showStop: false });
+    $('feedback-fields').hidden = false;
+    say('');
+    return;
+  }
+
+  pending = [];
+  setFbHeader('Class feedback completed', `${plural(total, 'turn')} submitted cleanly. Preparing admit card…`, { showProgress: false, showStop: false, done: true });
+  await triggerDirectDownload(`Feedback submitted for ${plural(total, 'turn')}`, myFlow);
+  if (myFlow === flowId) {
+    setFbHeader('Class feedback completed', `${plural(total, 'turn')} submitted cleanly.`, { showProgress: false, showStop: false, done: true });
+  }
 }
 
-$('card-form').onsubmit = async e => {
-  e.preventDefault();
-  const button = e.submitter || $('go');
-  if (busy) return;
-  if (!$('feedback').checked) return void run(() => download(), { button });
-  const rating = document.querySelector('input[name="rating"]:checked')?.value, comment = $('comment').value;
-  if (!rating) { fail('Choose a rating from 1 to 5 first.'); return document.querySelector('input[name="rating"]').focus(); }
-  if (!pending) return void run(review, { busyText: 'Checking for open feedback…', button });
-  if (!(await askConfirm(rating, comment, pending))) return;
-  run(() => submitAll(rating, comment), { button });
+async function autoFeedback(myFlow) {
+  $('bar').removeAttribute('value');
+  setFbHeader('Checking class feedback…', 'Checking open feedback turns in the background.', { showProgress: true, showStop: true });
+
+  try {
+    const turns = await P.openTurns(me);
+    if (myFlow !== flowId) return;
+
+    if (!turns.length) {
+      pending = [];
+      setFbHeader('Class feedback complete', 'No open turns pending. Downloading admit card…', { showProgress: false, showStop: false, done: true });
+      await triggerDirectDownload('Feedback already complete', myFlow);
+      if (myFlow === flowId) {
+        setFbHeader('Class feedback complete', 'No open turns pending.', { showProgress: false, showStop: false, done: true });
+      }
+      return;
+    }
+
+    pending = turns;
+    const rows = renderTurnRows(turns);
+    if (fbStopRequested) {
+      setFbHeader(`Found ${plural(turns.length, 'open feedback turn')}`, 'Auto-completion paused. Complete below or download anyway.', { showProgress: false, showStop: false });
+      $('feedback-fields').hidden = false;
+      return;
+    }
+
+    await runTurns(rows, '5', '..', myFlow);
+  } catch (e) {
+    if (myFlow !== flowId) return;
+    if (e.status === 401 && me) {
+      endSession(); stage('contact-form', 'contact');
+      fail('Your session expired. Please sign in again.');
+      return;
+    }
+    setFbHeader('Could not check or complete feedback', e.message || 'Try again or try downloading directly.', { showProgress: false, showStop: false });
+    if (pending.length) $('feedback-fields').hidden = false;
+    fail(e.message || 'Feedback check failed.', () => autoFeedback(myFlow));
+  }
+}
+
+$('fb-stop').onclick = () => {
+  fbStopRequested = true;
+  $('fb-stop').disabled = true;
+  $('fb-stop').textContent = 'Pausing…';
 };
-$('feedback').onchange = () => { $('feedback-fields').hidden = !$('feedback').checked; resetPreview(); clearAlert(); say(''); };
+
+$('fb-resume').onclick = async () => {
+  if (fbActive || !pending.length) return;
+  const rating = document.querySelector('input[name="rating"]:checked')?.value || '5';
+  const comment = $('comment').value;
+  clearAlert();
+  const myFlow = flowId;
+  const rows = renderTurnRows(pending);
+  try {
+    await runTurns(rows, rating, comment, myFlow);
+  } catch (e) {
+    if (myFlow !== flowId) return;
+    setFbHeader('Feedback submission stopped', e.message || 'Try again.', { showProgress: false, showStop: false });
+    if (pending.length) $('feedback-fields').hidden = false;
+    fail(e.message || 'Feedback submission failed.');
+  }
+};
+
+$('card-form').onsubmit = e => {
+  e.preventDefault();
+  if (!$('exam').value) return;
+  autoDownloaded = true;
+  run(() => download(), { button: e.submitter || $('go') });
+};
 $('session').onchange = () => run(() => loadOptions($('session').value), { busyText: 'Loading…' });
 $('classId').onchange = () => run(() => loadOptions($('session').value, $('classId').value), { busyText: 'Loading…' });
 $('exam').onchange = () => { $('done').hidden = true; };

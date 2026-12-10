@@ -130,13 +130,17 @@ const checkWrite = r => {
   if (!r || ['error', 'fail', 'false'].includes(String(r.status || '').toLowerCase())) throw new Error(str(r?.message, 'The portal did not accept the feedback.'));
 };
 
-export async function submitTurn(s, turn, rating, comment) {
+export async function submitTurn(s, turn, rating, comment, onStep) {
   if (!/^[1-5]$/.test(rating)) throw new Error('Choose a rating.');
+  onStep?.('index');
   const i = obj(await index(s, turn));
-  if (yes(i.feedback_submitted)) return;
+  if (yes(i.feedback_submitted)) return false;
   if (i.status !== 1) throw new Error(str(i.message, 'This turn is not open.'));
   const id = { classid: String(i.classid || s.classId), academicyear: i.academicyear || s.year, turn: String(i.turn || turn) };
+  onStep?.('save');
   checkWrite(await call(SAVE, { ...base(s), ...id, division: i.division || '', action: 'InsertData', rollno: i.rollno || s.rollno, fb_level: 0, final_submit_val: 0, Turn: id.turn, ...buildAnswers(i, rating, comment.trim() || '..') }, { token: s.token }));
+  onStep?.('finalize');
   // Irreversible: never retried.
   checkWrite(await call(SAVE, { admnum: s.admno, client: s.client, from: 'app', action: 'FinalSubmit', ...id }, { token: s.token, retry: false }));
+  return true;
 }

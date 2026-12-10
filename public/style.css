@@ -117,11 +117,29 @@ input[role="switch"]:checked::after { transform: translateX(18px); background: v
 .turns ul { margin: 2px 0 0; padding-left: 18px; font-size: 0.8125rem; color: var(--color-muted); }
 .final-note { margin-top: 10px; font-size: 0.8125rem; font-weight: 600; color: var(--color-accent); }
 
-.progress { margin-top: 16px; }
-progress { appearance: none; display: block; width: 100%; height: 10px; border: 1px solid var(--color-ink); background: var(--color-plate); }
-progress::-webkit-progress-bar { background: var(--color-plate); }
-progress::-webkit-progress-value { background: var(--color-accent); transition: width 220ms var(--ease); }
-progress::-moz-progress-bar { background: var(--color-accent); }
+.fb-panel { margin: 8px 0 16px; padding: 14px; border: 1px solid var(--color-rule); background: var(--color-paper-2); }
+.fb-panel.is-done { border-color: var(--color-success); background: var(--color-success-bg); }
+.fb-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.fb-head strong { font-size: 0.9375rem; font-weight: 650; }
+.fb-head .link { min-height: 0; padding: 0; }
+.fb-panel .hint { margin-top: 4px; }
+.fb-list { margin: 10px 0 0; padding: 8px 0 0; list-style: none; border-top: 1px solid var(--color-rule); display: grid; gap: 6px; font-size: 0.8125rem; }
+.fb-list li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.fb-list .fb-state { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-muted); }
+.fb-list li.is-active .fb-state { color: var(--color-accent); }
+.fb-list li.is-done .fb-state { color: var(--color-success); }
+
+.progress { margin-top: 10px; }
+progress { appearance: none; container-type: inline-size; overflow: clip; display: block; width: 100%; height: 10px; border: 1px solid var(--color-ink); background: var(--color-plate); --progress-dur: 1.5s; }
+progress::-webkit-progress-bar { background: transparent; }
+progress::-webkit-progress-value { background: var(--color-accent); transition: inline-size 220ms var(--ease); animation: var(--progress-bar-animation, none); }
+progress::-moz-progress-bar { background: var(--color-accent); transition: inline-size 220ms var(--ease); animation: var(--progress-bar-animation, none); }
+progress:indeterminate { --progress-bar-animation: progress-indeterminate var(--progress-dur) infinite linear; }
+@keyframes progress-indeterminate {
+  from, to { inline-size: 30%; margin-right: auto; }
+  from { translate: -100%; }
+  to { translate: 100cqi; }
+}
 
 .done { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 12px 14px; background: var(--color-success-bg); color: var(--color-success); border: 1px solid var(--color-success); animation: rise 260ms var(--ease) both; }
 .done svg { flex: none; }
@@ -140,27 +158,20 @@ progress::-moz-progress-bar { background: var(--color-accent); }
 .foot { margin-top: 24px; font-size: 0.8125rem; color: var(--color-muted); text-align: center; text-wrap: balance; }
 .noscript { max-width: 34rem; margin: 16px auto; padding: 0 16px; text-align: center; }
 
-dialog { width: min(26rem, calc(100vw - 32px)); padding: 24px; background: var(--color-plate); color: var(--color-ink); border: 2px solid var(--color-ink); box-shadow: 8px 8px 0 var(--color-ink); }
-dialog::backdrop { background: rgb(0 0 0 / 0.55); }
-dialog[open] { animation: rise 200ms var(--ease) both; }
-.dialog-title { font-size: 1.4rem; font-weight: 750; font-stretch: 112%; letter-spacing: -0.02em; margin-bottom: 12px; }
-.dialog-body { display: grid; gap: 10px; font-size: 0.9375rem; }
-.dialog-body strong { font-weight: 650; }
-dialog .actions { margin-top: 20px; }
-dialog .btn { flex: 1; }
-
 @media (max-width: 30rem) {
   .ticket-body { padding: 24px 18px 20px; }
   .ticket-stub { padding-inline: 18px; }
   .title { font-size: 1.55rem; }
   .field-grid { grid-template-columns: 1fr; }
   .actions { flex-direction: column; }
-  dialog .actions { flex-direction: column-reverse; }
   .steps li { font-size: 0.75rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
   .btn[aria-busy="true"]::after { animation: spin 2s linear infinite !important; animation-duration: 2s !important; }
+  progress { --progress-dur: 10s; }
+  progress:indeterminate::-webkit-progress-value { animation-duration: 10s !important; }
+  progress:indeterminate::-moz-progress-bar { animation-duration: 10s !important; }
 }
 
 .foot p { margin: 0 0 6px; }

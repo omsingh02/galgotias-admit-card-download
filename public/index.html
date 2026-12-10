@@ -22,7 +22,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "Galgotias University Admit Card Download (Unofficial)", "url": "https://galgotias-admit-card-download.vercel.app/", "applicationCategory": "EducationalApplication", "operatingSystem": "Any", "description": "Download your Galgotias University admit card as a PDF. Sign in with your portal OTP, pick the exam, and sort out feedback-pending issues. Free and open source.", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "INR"}, "author": {"@type": "Person", "name": "Om Singh", "url": "https://omsingh.me", "sameAs": ["https://github.com/omsingh02", "https://www.linkedin.com/in/omsingh02"]}, "codeRepository": "https://github.com/omsingh02/galgotias-admit-card-download"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How do I download my Galgotias University admit card?", "acceptedAnswer": {"@type": "Answer", "text": "Enter the mobile number or college email registered on the student portal, type the 6-digit code you receive, choose your exam session, class and exam, then press Download admit card. The PDF saves to your device."}}, {"@type": "Question", "name": "Is this the official Galgotias University website?", "acceptedAnswer": {"@type": "Answer", "text": "No. It is an unofficial, open-source student tool. It signs you in to the same iCloudEMS student portal with your own OTP and is not affiliated with Galgotias University or iCloudEMS."}}, {"@type": "Question", "name": "My Galgotias admit card is not showing. What should I do?", "acceptedAnswer": {"@type": "Answer", "text": "If the tool says no admit card is published yet, the portal has not released it for that session, class and exam. Check that all three choices are right, try again later, and contact your department or exam cell if it stays missing."}}, {"@type": "Question", "name": "Admit card is blocked because class feedback is pending. Can this help?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Turn on Complete my class feedback first. The tool lists every open feedback turn and subject, then submits one rating for all questions only after you confirm. Submission cannot be undone, so choose your rating carefully."}}, {"@type": "Question", "name": "I am not receiving the OTP for the student portal.", "acceptedAnswer": {"@type": "Answer", "text": "Use the exact mobile number or email registered with your college, wait a minute, then use Resend code. If it still does not arrive, ask your department to check the contact details on your portal profile."}}, {"@type": "Question", "name": "Is it safe to sign in here?", "acceptedAnswer": {"@type": "Answer", "text": "Your session token stays in this browser tab and is forgotten when you close it. Nothing is stored on a server, and the full source code is public on GitHub so you can check it."}}]}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "Galgotias University Admit Card Download (Unofficial)", "url": "https://galgotias-admit-card-download.vercel.app/", "applicationCategory": "EducationalApplication", "operatingSystem": "Any", "description": "Download your Galgotias University admit card as a PDF. Sign in with your portal OTP, pick the exam, and sort out feedback-pending issues. Free and open source.", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "INR"}, "author": {"@type": "Person", "name": "Om Singh", "url": "https://omsingh.me", "sameAs": ["https://github.com/omsingh02", "https://www.linkedin.com/in/omsingh02"]}, "codeRepository": "https://github.com/omsingh02/galgotias-admit-card-download"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How do I download my Galgotias University admit card?", "acceptedAnswer": {"@type": "Answer", "text": "Enter the mobile number or college email registered on the student portal, type the 6-digit code you receive, choose your exam session, class and exam, then press Download admit card. The PDF saves to your device."}}, {"@type": "Question", "name": "Is this the official Galgotias University website?", "acceptedAnswer": {"@type": "Answer", "text": "No. It is an unofficial, open-source student tool. It signs you in to the same iCloudEMS student portal with your own OTP and is not affiliated with Galgotias University or iCloudEMS."}}, {"@type": "Question", "name": "My Galgotias admit card is not showing. What should I do?", "acceptedAnswer": {"@type": "Answer", "text": "If the tool says no admit card is published yet, the portal has not released it for that session, class and exam. Check that all three choices are right, try again later, and contact your department or exam cell if it stays missing."}}, {"@type": "Question", "name": "Admit card is blocked because class feedback is pending. Can this help?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. After you sign in, the tool checks pending class feedback in the background, completes open turns automatically with live progress, and downloads your admit card right away."}}, {"@type": "Question", "name": "I am not receiving the OTP for the student portal.", "acceptedAnswer": {"@type": "Answer", "text": "Use the exact mobile number or email registered with your college, wait a minute, then use Resend code. If it still does not arrive, ask your department to check the contact details on your portal profile."}}, {"@type": "Question", "name": "Is it safe to sign in here?", "acceptedAnswer": {"@type": "Answer", "text": "Your session token stays in this browser tab and is forgotten when you close it. Nothing is stored on a server, and the full source code is public on GitHub so you can check it."}}]}]}</script>
 </head>
 <body>
 <div class="page">
@@ -83,23 +83,27 @@
               <div class="field"><label for="exam">Exam</label><select id="exam"></select></div>
             </div>
 
-            <label class="opt-card" for="feedback">
-              <input id="feedback" type="checkbox" role="switch">
-              <span class="opt-text">
-                <strong>Complete my class feedback first</strong>
-                <small>Gives one rating to every question in each open feedback turn. You review the list before anything is sent.</small>
-              </span>
-            </label>
+            <section id="fb-panel" class="fb-panel" hidden aria-labelledby="fb-title">
+              <div class="fb-head">
+                <strong id="fb-title">Checking class feedback…</strong>
+                <button id="fb-stop" type="button" class="link" hidden>Pause</button>
+              </div>
+              <p id="fb-note" class="hint">Checking open feedback turns in the background.</p>
+              <div id="progress" class="progress" hidden>
+                <progress id="bar" max="1" aria-label="Feedback submission progress"></progress>
+              </div>
+              <ul id="fb-list" class="fb-list" hidden></ul>
+            </section>
 
             <div id="feedback-fields" hidden>
               <div class="rating" role="radiogroup" aria-labelledby="rating-label">
-                <p id="rating-label" class="label">Rating for every question</p>
+                <p id="rating-label" class="label">Rating for remaining feedback</p>
                 <div class="rating-row">
                   <label class="rate"><input type="radio" name="rating" value="1"><span>1</span></label>
                   <label class="rate"><input type="radio" name="rating" value="2"><span>2</span></label>
                   <label class="rate"><input type="radio" name="rating" value="3"><span>3</span></label>
                   <label class="rate"><input type="radio" name="rating" value="4"><span>4</span></label>
-                  <label class="rate"><input type="radio" name="rating" value="5"><span>5</span></label>
+                  <label class="rate"><input type="radio" name="rating" value="5" checked><span>5</span></label>
                 </div>
                 <div class="rating-ends" aria-hidden="true"><span>Lowest</span><span>Highest</span></div>
               </div>
@@ -107,19 +111,11 @@
                 <label for="comment">Comment <span class="opt">(optional)</span></label>
                 <input id="comment" type="text" maxlength="200" autocomplete="off">
               </div>
-              <section id="preview" class="preview" hidden aria-labelledby="preview-title">
-                <h3 id="preview-title"></h3>
-                <ul id="turns" class="turns"></ul>
-                <p class="final-note">Submission is final and can’t be undone.</p>
-              </section>
+              <div class="actions"><button id="fb-resume" class="btn btn-secondary" type="button">Complete remaining feedback</button></div>
             </div>
 
             <div class="actions"><button id="go" class="btn btn-primary" type="submit">Download admit card</button></div>
           </fieldset>
-
-          <div id="progress" class="progress" hidden>
-            <progress id="bar" max="1" value="0" aria-label="Feedback submission progress"></progress>
-          </div>
           <div id="done" class="done" role="status" hidden>
             <svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg>
             <div class="done-text"><strong id="done-title"></strong><span id="done-note"></span></div>
@@ -150,7 +146,7 @@
     <details><summary>How do I download my Galgotias University admit card?</summary><p>Enter the mobile number or college email registered on the student portal, type the 6-digit code you receive, choose your exam session, class and exam, then press Download admit card. The PDF saves to your device.</p></details>
     <details><summary>Is this the official Galgotias University website?</summary><p>No. It is an unofficial, open-source student tool. It signs you in to the same iCloudEMS student portal with your own OTP and is not affiliated with Galgotias University or iCloudEMS.</p></details>
     <details><summary>My Galgotias admit card is not showing. What should I do?</summary><p>If the tool says no admit card is published yet, the portal has not released it for that session, class and exam. Check that all three choices are right, try again later, and contact your department or exam cell if it stays missing.</p></details>
-    <details><summary>Admit card is blocked because class feedback is pending. Can this help?</summary><p>Yes. Turn on Complete my class feedback first. The tool lists every open feedback turn and subject, then submits one rating for all questions only after you confirm. Submission cannot be undone, so choose your rating carefully.</p></details>
+    <details><summary>Admit card is blocked because class feedback is pending. Can this help?</summary><p>Yes. After you sign in, the tool checks pending class feedback in the background, completes open turns automatically with live progress, and downloads your admit card right away.</p></details>
     <details><summary>I am not receiving the OTP for the student portal.</summary><p>Use the exact mobile number or email registered with your college, wait a minute, then use Resend code. If it still does not arrive, ask your department to check the contact details on your portal profile.</p></details>
     <details><summary>Is it safe to sign in here?</summary><p>Your session token stays in this browser tab and is forgotten when you close it. Nothing is stored on a server, and the full source code is public on GitHub so you can check it.</p></details>
   </section>
@@ -160,16 +156,6 @@
   </footer>
 </div>
 
-<dialog id="confirm" aria-labelledby="confirm-title">
-  <form method="dialog">
-    <h2 id="confirm-title" class="dialog-title">Submit feedback?</h2>
-    <div id="confirm-body" class="dialog-body"></div>
-    <div class="actions">
-      <button class="btn btn-secondary" value="cancel">Go back</button>
-      <button class="btn btn-primary" value="ok">Submit and download</button>
-    </div>
-  </form>
-</dialog>
 
 <noscript><p class="noscript">This page needs JavaScript to sign in and download your admit card.</p></noscript>
 <script type="module" src="app.js"></script>
