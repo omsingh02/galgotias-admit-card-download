@@ -17,8 +17,15 @@ const friendly = status => !status ? 'Can’t reach the server. Check your conne
   : status === 429 ? 'Too many requests right now. Wait a minute and try again.'
   : status >= 500 ? 'The portal isn’t responding. Try again in a moment.' : `Request failed (HTTP ${status}).`;
 
-export const normalizeContact = raw => { const v = String(raw ?? '').trim(); return v.includes('@') ? v : v.replace(/[\s-]/g, ''); };
-export const isContact = v => /^(\+?\d{10,}|[^\s@]+@[^\s@]+\.[^\s@]+)$/.test(v);
+export const normalizeContact = raw => {
+  const v = String(raw ?? '').trim();
+  if (v.includes('@')) return v;
+  let d = v.replace(/\D/g, '');
+  if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
+  else if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
+  return d;
+};
+export const isContact = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) || /^\d{10,15}$/.test(normalizeContact(v));
 export const maskContact = v => v.includes('@') ? v.replace(/^(.)[^@]*(@.*)$/, '$1•••$2') : `${'•'.repeat(Math.max(v.length - 4, 0))}${v.slice(-4)}`;
 export const deviceId = () => [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, '0')).join('');
 
@@ -48,6 +55,11 @@ export async function call(path, data, { token, form = false, retry = true, byte
 export async function student(token) {
   let claims;
   try { claims = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch { throw new Error('Invalid session token.'); }
+  if (typeof claims.exp === 'number' && claims.exp <= Date.now() / 1000 + 5) {
+    const err = new Error('Your session expired. Please sign in again.');
+    err.status = 401;
+    throw err;
+  }
   const p = await call('users/personaldetails', { code: claims.admno, type: claims.user_type }, { token });
   const s = {
     token, client: str(claims.client_id), admno: str(find(claims, 'admno') ?? find(p, 'admno')), br: str(claims.br_id || find(p, 'br_id')),
@@ -69,14 +81,15 @@ export async function options(s, session, classId) {
   classId = classes.some(c => c[0] === wanted) ? wanted : classes[0]?.[0] || wanted;
   const exams = session && classId ? list(obj(await admit(s, 'showSession', { examsession: session, semesterNumeric: classId })).examNameArray)
     .filter(x => x?.id).map(x => [String(x.id), str(x.componentName, String(x.id)).trim()]) : [];
-  const exam = (exams.find(e => e.some(v => /\b(ete|end[\s-]*term)\b/i.test(v))) || exams[0])?.[0] || '';
+  const exam = (exams.find(e => e.some(v => /(?<![A-Za-z0-9])(ete|end[\s_-]*term)(?![A-Za-z0-9])/i.test(v))) || exams[0])?.[0] || '';
   return { sessions: sessions.map(x => [x, x]), session, classes, classId, exams, exam };
 }
 
 export async function pdf(s, { session, classId, exam }) {
   if (!session || !classId || !exam) throw new Error('Choose a session, class and exam.');
   const reply = await admit(s, 'SubmitForm', { student_class: s.classId || classId, current_acad_yr: s.year, admitCardForExamType: session, semesterNumeric: classId, 'exam_component[]': exam, admitCardCourseDisplay: '1', submit: 'Submit' });
-  const row = list(obj(reply).finalClassListArray)[0];
+  const rows = list(obj(reply).finalClassListArray);
+  const row = rows.find(r => str(r?.class_id) === String(classId)) || rows[0];
   if (!row) throw new Error('No admit card is published yet for this exam.');
   let sub = row.subexamtype_admitcard;
   if (Array.isArray(sub)) sub = sub.length === 1 ? sub[0] : JSON.stringify(sub);
@@ -87,7 +100,17 @@ export async function pdf(s, { session, classId, exam }) {
   const body = await call(PRINT, data, { token: s.token, form: true, bytes: true });
   const at = body.findIndex((b, i) => b === 37 && body[i + 1] === 80 && body[i + 2] === 68 && body[i + 3] === 70);
   if (at < 0) throw new Error('The portal did not return a PDF. The card may not be available yet.');
-  return body.slice(at);
+  const pdfBytes = body.slice(at);
+  const eofStart = Math.max(0, pdfBytes.length - 2048);
+  let hasEof = false;
+  for (let i = pdfBytes.length - 5; i >= eofStart; i--) {
+    if (pdfBytes[i] === 37 && pdfBytes[i + 1] === 37 && pdfBytes[i + 2] === 69 && pdfBytes[i + 3] === 79 && pdfBytes[i + 4] === 70) {
+      hasEof = true;
+      break;
+    }
+  }
+  if (!hasEof) throw new Error('The portal returned an incomplete PDF. Try again.');
+  return pdfBytes;
 }
 
 const base = s => ({ client: s.client, from: 'app', branch_id: s.br, admnum: s.admno });

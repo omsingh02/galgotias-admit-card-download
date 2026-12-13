@@ -2,8 +2,9 @@ import * as P from './core.js';
 const $ = id => document.getElementById(id);
 const STAGE = { 'contact-form': 1, 'otp-form': 2, 'card-form': 3 };
 const RESEND_SECONDS = 30;
-let me, login, pending = [], busy = false, resendAt = 0, resendTimer, lastPdf = null;
-let flowId = 0, fbStopRequested = false, fbActive = false, autoDownloaded = false, optionsReady = Promise.resolve(false);
+const IDLE_MS = 10 * 60 * 1000;
+let me, login, pending = [], busy = false, resendAt = 0, resendTimer, idleTimer, lastActive = Date.now(), lastPdf = null, webOtpAbort = null;
+let flowId = 0, optionsSeq = 0, fbStopRequested = false, fbActive = false, autoDownloaded = false, optionsReady = Promise.resolve(false);
 
 // ---------- small UI helpers ----------
 const say = text => { $('status').textContent = text; };
@@ -55,8 +56,40 @@ async function run(task, { busyText = '', button } = {}) {
   return ok;
 }
 
+function abortWebOtp() {
+  if (webOtpAbort) { webOtpAbort.abort(); webOtpAbort = null; }
+}
+function startWebOtp() {
+  if (!('OTPCredential' in window) || !navigator.credentials?.get) return;
+  abortWebOtp();
+  webOtpAbort = new AbortController();
+  const ac = webOtpAbort;
+  navigator.credentials.get({ otp: { transport: ['sms'] }, signal: ac.signal })
+    .then(c => {
+      if (!c?.code || ac.signal.aborted) return;
+      $('otp').value = String(c.code).replace(/\D/g, '').slice(0, 6);
+      if ($('otp').value.length === 6) $('otp-form').requestSubmit();
+    })
+    .catch(() => {})
+    .finally(() => { if (webOtpAbort === ac) webOtpAbort = null; });
+}
+function armIdle() {
+  lastActive = Date.now();
+  clearTimeout(idleTimer);
+  if (me) {
+    idleTimer = setTimeout(() => {
+      if (!me) return;
+      endSession();
+      stage('contact-form', 'contact');
+      fail('Session cleared after 10 minutes of inactivity.');
+    }, IDLE_MS);
+  }
+}
 function endSession() {
+  abortWebOtp();
+  clearTimeout(idleTimer);
   flowId++;
+  optionsSeq++;
   fbStopRequested = true;
   fbActive = false;
   autoDownloaded = false;
@@ -91,6 +124,7 @@ $('contact-form').onsubmit = async e => {
   $('otp').value = '';
   stage('otp-form', 'otp');
   startResendTimer();
+  startWebOtp();
 };
 
 // ---------- step 2: OTP ----------
@@ -100,6 +134,7 @@ $('otp').oninput = e => {
 };
 $('otp-form').onsubmit = async e => {
   e.preventDefault();
+  abortWebOtp();
   const otp = $('otp').value.trim();
   const ok = await run(async () => {
     if (!/^\d{6}$/.test(otp)) throw new Error('Enter the 6-digit code.');
@@ -110,8 +145,8 @@ $('otp-form').onsubmit = async e => {
   }, { busyText: 'Verifying…', button: e.submitter });
   if (!ok && !me) { $('otp').value = ''; $('otp').focus(); }
 };
-$('resend').onclick = () => run(async () => { await sendCode(login.contact); startResendTimer(); say('A new code is on its way.'); }, { busyText: 'Sending a new code…' });
-$('change').onclick = () => { clearInterval(resendTimer); login = null; stage('contact-form', 'contact'); $('contact').select(); };
+$('resend').onclick = () => run(async () => { abortWebOtp(); await sendCode(login.contact); startResendTimer(); startWebOtp(); say('A new code is on its way.'); }, { busyText: 'Sending a new code…' });
+$('change').onclick = () => { abortWebOtp(); clearInterval(resendTimer); login = null; stage('contact-form', 'contact'); $('contact').select(); };
 
 // ---------- step 3: background feedback check/submit + exam options + PDF ----------
 const initials = name => (name.match(/\p{L}+/gu) || []).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '•';
@@ -158,6 +193,7 @@ async function start(token) {
   $('fb-list').replaceChildren();
   $('fb-list').hidden = true;
   stage('card-form', 'session');
+  armIdle();
 
   for (const id of ['session', 'classId', 'exam']) $(id).replaceChildren(new Option('Loading…', ''));
   $('go').disabled = true;
@@ -171,10 +207,11 @@ async function start(token) {
 
 async function loadOptions(session, classId) {
   let myFlow = flowId;
+  const seq = ++optionsSeq;
   if (typeof session === 'number') { myFlow = session; session = undefined; }
   let o;
   try { o = await P.options(me, session, classId); } catch (e) { e.retryLoad = true; throw e; }
-  if (myFlow !== flowId || !me) return false;
+  if (myFlow !== flowId || seq !== optionsSeq || !me) return false;
   const none = { session: 'No sessions found', classId: 'No classes found', exam: 'No exams published' };
   for (const [id, items, value] of [['session', o.sessions, o.session], ['classId', o.classes, o.classId], ['exam', o.exams, o.exam]]) {
     $(id).replaceChildren(...(items.length ? items.map(([v, label]) => new Option(label, v)) : [new Option(none[id], '')]));
@@ -360,6 +397,15 @@ async function loadStats() {
     $('site-stats').hidden = false;
   } catch {}
 }
+
+for (const type of ['pointerdown', 'keydown', 'change']) document.addEventListener(type, () => me && armIdle(), true);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && me && Date.now() - lastActive > IDLE_MS) {
+    endSession();
+    stage('contact-form', 'contact');
+    fail('Session cleared after 10 minutes of inactivity.');
+  }
+});
 
 // ---------- boot ----------
 void loadStats();
